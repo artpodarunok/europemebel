@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#d3ccc5">
+  <title>Вельмонт — Мебель из Европы для дома и офиса</title>
+  <meta name="description" content="Мебель из Европы с доставкой по Украине. Диваны, кресла, кровати и комплекты. Фотографии, размеры и цены EUROPE DIVAN.">
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="preload" href="assets/fonts/inter-tight-500.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/inter-tight-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/intro/hero-0.webp" as="image">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="intro.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#catalog">Каталог</a>
+  <header id="header"></header>
+  <div class="veil" data-action="closemenu" hidden></div>
+  <nav id="menu" aria-label="Меню" inert></nav>
+  <main>
+    <section id="intro">
+      <div id="stage">
+        <div class="scene" aria-hidden="true">
+          <div class="word" id="word1">Вельмонт</div>
+          <div class="word" id="word2">Склад в Умани</div>
+          <div id="frame">
+            <img id="hero" src="assets/intro/hero-0.webp" alt="" fetchpriority="high">
+            <div id="chair"><img src="assets/intro/chair-0.webp" alt=""></div>
+          </div>
+        </div>
+        <div id="welcome"></div>
+        <div id="palette"></div>
+        <div id="company" inert></div>
+        <div id="interior" inert></div>
+      </div>
+    </section>
+    <div id="phone-extra"></div>
+    <section id="catalog" class="page"></section>
+    <section id="journal" class="page"></section>
+  </main>
+  <footer id="contacts"></footer>
+  <dialog id="dialog" aria-labelledby="modal-title"></dialog>
+  <dialog id="viewer"></dialog>
+  <div class="sr" id="announce" role="status"></div>
+  <noscript>Для работы каталога включите JavaScript. <a href="https://t.me/europdivan">EUROPE DIVAN в Telegram</a></noscript>
+</body>
+</html>
