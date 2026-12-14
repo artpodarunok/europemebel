@@ -17,8 +17,16 @@ const icons={
  arr:'M2 12h19m-6-6 6 6-6 6',out:'M5 19 19 5M6 5h13v13',close:'M5 5l14 14M19 5 5 19',plus:'M4 12h16M12 4v16',minus:'M4 12h16',down:'M5 9l7 7 7-7',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',up:'M12 21V3m-6 6 6-6 6 6',search:'M20.5 20.5 16 16M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 1 1 15 0',bag:'M4.5 7.5h15l1 13h-17l1-13Zm4 1V6a3.5 3.5 0 1 1 7 0v2.5',expand:'M4 10V4h6M14 4h6v6m0 4v6h-6m-4 0H4v-6',copy:'M8 8h12v13H8zM4 16V3h11',sort:'M7 20V4M3 8l4-4 4 4m6-4v16m-4-4 4 4 4-4',check:'M3 12l6 6L21 5'};
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" class="ico glyph-'+k+'"><path d="'+icons[k]+'"/></svg>';
 const ext=' target="_blank" rel="noopener noreferrer"';
+// Кнопки заказа ведут в личные чаты. Канал служит источником объявлений.
+const telegramUser='colins77788', viberNumber='+380934797577';
+const seller='https://t.me/'+telegramUser;
+const viber='viber://chat?number='+encodeURIComponent(viberNumber);
+const displayNumber=viberNumber.replace(/^(\+380)(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5');
 const tg=id=>'https://t.me/europdivan'+(id?'/'+id:'');
-const seller='https://t.me/europdivano', phone='tel:+380977136049';
+const contactLinks=()=>`<div class="contact-links">
+  <a class="link" href="${seller}"${ext}>Telegram @${telegramUser} ${icon('out')}</a>
+  <a class="link" href="${viber}">Viber ${displayNumber} ${icon('out')}</a>
+</div>`;
 const picture=key=>'assets/gallery/'+key+'.jpg';
 const amount=(value,currency='€')=>String(value).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+'\u00a0'+currency;
 const price=p=>(p.prices.length>1?t('от ','від '):'')+amount(p.prices[0],p.currency);
@@ -42,7 +50,7 @@ function columns(){
     <div><b>Каталог</b>${catLink('sofas')}${catLink('b')}${catLink('a')}${catLink('o')}</div>
     <div><b>${t('Покупателям','Покупцям')}</b>${goLink('about',t('О компании','Про компанію'))}<button data-action="delivery">${t('Доставка и оплата','Доставка й оплата')}</button><button data-action="cart">${t('Корзина','Кошик')}</button></div>
     <div><b>${t('Журнал','Журнал')}</b>${['all','reviews'].map(k=>`<button data-jump-posts="${k}">${k==='all'?label('articles'):label(k)}</button>`).join('')}</div>
-    <div><b>EUROPE DIVAN</b><a href="${tg()}"${ext}>Telegram</a><a href="https://www.instagram.com/europdivan_/"${ext}>Instagram</a><a href="https://www.tiktok.com/@europedivan"${ext}>TikTok</a></div>
+    <div><b>${t('Контакты','Контакти')}</b><a href="${seller}"${ext}>Telegram</a><a href="${viber}">Viber</a><a href="https://www.instagram.com/europdivan_/"${ext}>Instagram</a><a href="https://www.tiktok.com/@europedivan"${ext}>TikTok</a></div>
   </div>`
 }
 function header(){
@@ -62,7 +70,7 @@ function introduction(){
   const facts=`<dl class="facts">
     <div><dt>${t('Осмотр','Огляд')}</dt><dd>${t('по договорённости в Умани','за домовленістю в Умані')}</dd></div>
     <div><dt>${t('Доставка','Доставка')}</dt><dd>${t('по всей Украине','по всій Україні')}</dd></div>
-    <div><dt>${t('Заказ','Замовлення')}</dt><dd><a class="link" href="${phone}">+38 097 713 60 49 ${icon('out')}</a></dd></div>
+    <div><dt>Viber</dt><dd><a class="link" href="${viber}" aria-label="Viber ${displayNumber}">${displayNumber} ${icon('out')}</a></dd></div>
   </dl>`;
   byId('word2').textContent=t('Склад в Умани','Склад в Умані');
   byId('welcome').innerHTML=`<h1>${t('Мебель из Европы<br>для дома и офиса','Меблі з Європи<br>для дому й офісу')}</h1>
@@ -86,7 +94,7 @@ function setColor(n){
 }
 function footer(){
   byId('contacts').innerHTML=`<div class="contact-head"><h2>${t('Связаться с нами','Зв’язатися з нами')}</h2>
-  <div><a class="link" href="${phone}">+38 097 713 60 49</a><a class="link" href="${seller}"${ext}>Telegram ${icon('out')}</a></div></div>
+  ${contactLinks()}</div>
   ${columns()}<div class="end"><a data-go="top" href="#top"><img src="assets/logo.svg" alt="Вельмонт"></a><span>© 2026</span><button class="link" data-go="top">${t('Наверх','Нагору')} ${icon('up')}</button></div>`;
 }
 function toggleMenu(open){
@@ -326,7 +334,8 @@ function viewProduct(id){
         ${details(t('Цена на','Ціна на'),formatDate(m.date))}</dl>
       ${pick}${order}
       <p class="fine">${safe(note)}</p>
-      <a href="${tg(p.id)}"${ext} class="link source">${t('Объявление в Telegram','Оголошення в Telegram')} ${icon('out')}</a>
+      ${contactLinks()}
+      <a href="${tg(p.id)}"${ext} class="link source">${t('Исходное объявление','Оригінал оголошення')} ${icon('out')}</a>
       ${original(m)}${related}
     </div>`);
   showMedia();
@@ -340,8 +349,9 @@ function viewPost(id,key){
     <div class="info"><div class="kind">EUROPE DIVAN · ${formatDate(m.date)}</div>
       <h2 id="modal-title">${safe(name)}</h2>
       ${m.product?`<button class="btn" data-product="${m.product}">${t('К карточке товара','До картки товару')}${icon('arr')}</button>`:''}
-      <a href="${tg(m.id)}" class="source link"${ext}>${t('Открыть в Telegram','Відкрити в Telegram')} ${icon('out')}</a>
-      ${m.text?`<p class="kind original-title">${t('Оригинал на украинском','Оригінал публікації')}</p><p class="source-text" lang="uk">${safe(m.text)}</p>`:''}
+      ${contactLinks()}
+      <a href="${tg(m.id)}" class="source link"${ext}>${t('Исходная публикация','Оригінал публікації')} ${icon('out')}</a>
+      ${m.text?`<p class="kind original-title">${t('Текст на украинском','Текст публікації')}</p><p class="source-text" lang="uk">${safe(m.text)}</p>`:''}
     </div>`);
   showMedia();
 }
@@ -400,10 +410,11 @@ function cart(){
     </div></div>`).join('')}</div>
     <div class="cart-foot">
       <div class="card-row"><b>${t('Итого','Разом')}</b><b>${total()}</b></div>
-      <p class="fine">${t('Без доставки. Продавец подтвердит цену и наличие в Telegram.','Без доставки. Продавець підтвердить ціну й наявність у Telegram.')}
-        ${order.length>1600?t('Скопируйте список и вставьте его в чат.','Скопіюйте список і вставте його в чат.'):t('Проверьте и отправьте сообщение в чате.','Перевірте й надішліть повідомлення в чаті.')}</p>
+      <p class="fine">${t('Без доставки. Продавец подтвердит цену и наличие в чате.','Без доставки. Продавець підтвердить ціну й наявність у чаті.')}
+        ${order.length>1600?t('Скопируйте список и вставьте его в чат.','Скопіюйте список і вставте його в чат.'):t('В Telegram откроется черновик. Для Viber скопируйте заказ и вставьте его в чат.','У Telegram відкриється чернетка. Для Viber скопіюйте замовлення та вставте його в чат.')}</p>
       <a class="btn" href="${link}"${ext}>${t('Оформить в Telegram','Оформити в Telegram')} ${icon('out')}</a>
       <button class="link copy" data-action="copy">${t('Копировать заказ','Копіювати замовлення')} ${icon('copy')}</button>
+      <a class="link" href="${viber}">Viber ${displayNumber} ${icon('out')}</a>
       <button class="link" data-action="close">${t('Продолжить покупки','Продовжити покупки')}${icon('arr')}</button>
     </div>`);
 }
@@ -424,7 +435,7 @@ function delivery(){
     <p>${t('Доставляем по Украине. Стоимость и срок зависят от города и от того, где сейчас находится мебель. Для расчёта отправьте продавцу список товаров и город.','Доставляємо Україною. Вартість і термін залежать від міста й від того, де зараз меблі. Для розрахунку надішліть продавцеві список товарів і місто.')}</p>
     <p>${t('Оплата после осмотра при получении. Для отдельных моделей под заказ продавец может запросить предоплату. Наличие и условия уточняйте перед заказом.','Оплата після огляду при отриманні. Для окремих моделей під замовлення продавець може попросити передоплату. Наявність і умови уточнюйте перед замовленням.')}</p>
     <a class="btn" href="${seller}"${ext}>${t('Написать в Telegram','Написати в Telegram')} ${icon('out')}</a>
-    <a class="link" href="${phone}">+38 097 713 60 49 ${icon('out')}</a>
+    <a class="link" href="${viber}">Viber ${displayNumber} ${icon('out')}</a>
   </div>`);
 }
 
