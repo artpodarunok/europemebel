@@ -1,6 +1,6 @@
-/* Геометрия двух экранов из Velmont.tsx. Для каждого оттенка
+/* Геометрия двух экранов из макета. Для каждого оттенка
    используются исходные изображения из комплекта макета. */
-window.VelmontIntro = (() => {
+window.ShopIntro = (() => {
   const get = id => document.getElementById(id);
   const stage = get('stage'), section = get('intro'), frame = get('frame');
   const hero = get('hero'), chair = get('chair');
@@ -36,7 +36,7 @@ window.VelmontIntro = (() => {
       sceneWidth=W*.52;
       s=Math.min(sceneWidth/390,(H-78)/360);
       off=(H+60-438*s)/2;
-      placeWord(w1,off+134*s,sceneWidth,pad,110*s);
+      placeWord(w1,off+113*s,sceneWidth,pad,110*s);
       placeWord(w2,off+116*s,sceneWidth,pad,81*s);
     }else if(mobile){
       const copyHeight=Math.max(first[0].offsetHeight,second[0].offsetHeight);
@@ -52,13 +52,13 @@ window.VelmontIntro = (() => {
       document.body.classList.add('inline-facts');
       if(companyTop+second[0].offsetHeight>H-10)document.body.classList.remove('inline-facts');
       stage.style.setProperty('--pal-top',(top+first[0].offsetHeight+14)+'px');
-      placeWord(w1,off+134*s,W,pad,110*s);
+      placeWord(w1,off+113*s,W,pad,110*s);
       placeWord(w2,off+116*s,W,pad,81*s);
     }else{
       s=Math.min(W/1440,H/900);
       if(W/H<1.25)s=Math.min(W/1290,H/900);
       off=(H-900*s)/2-(W/H<1.25?H*.05:0);
-      placeWord(w1,off+405*s,W,pad,418*s);
+      placeWord(w1,off+335*s,W,pad,418*s);
       placeWord(w2,off+315*s,W,pad,296*s);
     }
     Object.assign(frame.style,{left:(sceneWidth-s*(mobile?390:1440))/2+'px',top:off+'px',transform:'scale('+s+')'});

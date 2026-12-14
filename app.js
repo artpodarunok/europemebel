@@ -1,13 +1,27 @@
 (() => {
 'use strict';
-const {products,posts}=window.VELMONT_DATA;
-const intro=window.VelmontIntro;
+const {products,posts,frames}=window.EURO_MEBEL_DATA;
+const intro=window.ShopIntro;
 const byId = id => document.getElementById(id);
 const product = id => products.find(p=>p.id===Number(id));
 const post = id => posts.find(p=>p.id===Number(id));
 const safe = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const get = (key,fallback) => {try{return JSON.parse(localStorage.getItem('velmont.'+key))??fallback}catch{return fallback}};
-const save = (key,value) => {try{localStorage.setItem('velmont.'+key,JSON.stringify(value))}catch{}};
+// Переносим язык и корзину при первом визите после переименования магазина.
+function get(key,fallback){
+  try{
+    const saved=localStorage.getItem('euromebel.'+key);
+    if(saved!==null)return JSON.parse(saved);
+    const old=localStorage.getItem('velmont.'+key);
+    if(old!==null){
+      const value=JSON.parse(old);
+      localStorage.setItem('euromebel.'+key,old);
+      localStorage.removeItem('velmont.'+key);
+      return value;
+    }
+  }catch{}
+  return fallback;
+}
+const save = (key,value) => {try{localStorage.setItem('euromebel.'+key,JSON.stringify(value))}catch{}};
 let lang=get('language',0)===1?1:0;
 const t=(ru,uk)=>lang?uk:ru;
 const dictionary={all:['Все','Усі'],sofas:['Диваны','Дивани'],d:['Прямые диваны','Прямі дивани'],c:['Угловые диваны','Кутові дивани'],u:['П-образные диваны','П-подібні дивани'],a:['Кресла','Крісла'],o:['Офисные кресла','Офісні крісла'],b:['Кровати','Ліжка'],k:['Комплекты','Комплекти'],g:['Для террасы','Для тераси'],articles:['Публикации','Публікації'],reviews:['Отзывы','Відгуки'],offers:['Мебель','Меблі']};
@@ -17,23 +31,29 @@ const icons={
  arr:'M2 12h19m-6-6 6 6-6 6',out:'M5 19 19 5M6 5h13v13',close:'M5 5l14 14M19 5 5 19',plus:'M4 12h16M12 4v16',minus:'M4 12h16',down:'M5 9l7 7 7-7',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',up:'M12 21V3m-6 6 6-6 6 6',search:'M20.5 20.5 16 16M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 1 1 15 0',bag:'M4.5 7.5h15l1 13h-17l1-13Zm4 1V6a3.5 3.5 0 1 1 7 0v2.5',expand:'M4 10V4h6M14 4h6v6m0 4v6h-6m-4 0H4v-6',copy:'M8 8h12v13H8zM4 16V3h11',sort:'M7 20V4M3 8l4-4 4 4m6-4v16m-4-4 4 4 4-4',check:'M3 12l6 6L21 5'};
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true" class="ico glyph-'+k+'"><path d="'+icons[k]+'"/></svg>';
 const ext=' target="_blank" rel="noopener noreferrer"';
-// Кнопки заказа ведут в личные чаты. Канал служит источником объявлений.
+const brand=byId('word1').textContent;
+const logo=`<a href="#top" data-go="top" class="home"><img src="assets/icon.svg" alt="">${brand}</a>`;
 const telegramUser='colins77788', viberNumber='+380934797577';
 const seller='https://t.me/'+telegramUser;
 const viber='viber://chat?number='+encodeURIComponent(viberNumber);
 const displayNumber=viberNumber.replace(/^(\+380)(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4 $5');
-const tg=id=>'https://t.me/europdivan'+(id?'/'+id:'');
 const contactLinks=()=>`<div class="contact-links">
   <a class="link" href="${seller}"${ext}>Telegram @${telegramUser} ${icon('out')}</a>
   <a class="link" href="${viber}">Viber ${displayNumber} ${icon('out')}</a>
 </div>`;
 const picture=key=>'assets/gallery/'+key+'.jpg';
+// Рамка сохраняет пропорции предмета и оставляет вывески за пределами кадра.
+function photo(key,alt='',lazy=true){
+  const image=`<img src="${picture(key)}" alt="${safe(alt)}" decoding="async"${lazy?' loading="lazy"':''}>`;
+  return frames[key]?`<span class="framed" style="--ratio:${frames[key]}">${image}</span>`:image;
+}
 const amount=(value,currency='€')=>String(value).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0')+'\u00a0'+currency;
 const price=p=>(p.prices.length>1?t('от ','від '):'')+amount(p.prices[0],p.currency);
-const modal=byId('dialog'),viewer=byId('viewer');
+const modal=byId('dialog'),viewer=byId('viewer'),finder=byId('finder');
 const state={color:0,category:'all',form:'sofas',search:'',sort:'recent',limit:12,journal:'all',month:'all',postLimit:8,cart:get('cart',[]),modal:null};
-if(!Array.isArray(state.cart))state.cart=[];
-state.cart=state.cart.filter(row=>row && product(row.id)?.prices[row.variant] && Number.isInteger(row.qty)&&row.qty>0&&row.qty<=99);
+const previousCart=state.cart;
+state.cart=Array.isArray(previousCart)?previousCart.filter(row=>row && product(row.id)?.prices[row.variant] && Number.isInteger(row.qty)&&row.qty>0&&row.qty<=99):[];
+if(state.cart.length!==previousCart?.length)save('cart',state.cart);
 const totalCount=()=>state.cart.reduce((n,x)=>n+x.qty,0);
 const formatDate=date=>new Intl.DateTimeFormat(lang?'uk-UA':'ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
 const button=(action,title,ico='arr',custom='')=>'<button class="btn '+custom+'" data-action="'+action+'">'+title+icon(ico)+'</button>';
@@ -46,24 +66,24 @@ const indexColor=()=>'<small><span data-index>0'+(state.color+1)+'</span> / 08</
 
 function columns(){
   return `<div class="cols">
-    <div><b>Вельмонт</b><p>${t('Мебель для дома и офиса','Меблі для дому й офісу')}</p>${goLink('contacts',t('Контакты','Контакти'))}</div>
+    <div><b>${brand}</b><p>${t('Мебель для дома и офиса','Меблі для дому й офісу')}</p>${goLink('contacts',t('Контакты','Контакти'))}</div>
     <div><b>Каталог</b>${catLink('sofas')}${catLink('b')}${catLink('a')}${catLink('o')}</div>
     <div><b>${t('Покупателям','Покупцям')}</b>${goLink('about',t('О компании','Про компанію'))}<button data-action="delivery">${t('Доставка и оплата','Доставка й оплата')}</button><button data-action="cart">${t('Корзина','Кошик')}</button></div>
     <div><b>${t('Журнал','Журнал')}</b>${['all','reviews'].map(k=>`<button data-jump-posts="${k}">${k==='all'?label('articles'):label(k)}</button>`).join('')}</div>
-    <div><b>${t('Контакты','Контакти')}</b><a href="${seller}"${ext}>Telegram</a><a href="${viber}">Viber</a><a href="https://www.instagram.com/europdivan_/"${ext}>Instagram</a><a href="https://www.tiktok.com/@europedivan"${ext}>TikTok</a></div>
+    <div><b>${t('Контакты','Контакти')}</b><a href="${seller}"${ext}>Telegram</a><a href="${viber}">Viber</a></div>
   </div>`
 }
 function header(){
   const count=totalCount(), isOpen=document.body.classList.contains('menu-on');
-  byId('header').innerHTML=`<a href="#top" data-go="top" class="home"><img src="assets/logo.svg" alt="Вельмонт"></a>
+  byId('header').innerHTML=`${logo}
   <div class="languages" role="group" aria-label="${t('Язык','Мова')}"><button data-lang="0" aria-label="Русский" lang="ru" aria-pressed="${!lang}">RU</button><span>/</span><button data-lang="1" aria-label="Українська" lang="uk" aria-pressed="${!!lang}">UA</button></div>
   <nav>${goLink('catalog','Каталог')}${goLink('about',t('О компании','Про компанію'))}
-  <button data-action="cart" aria-label="${t('Корзина','Кошик')} ${count}"><span class="bag-icon">${icon('bag')}</span><span class="cart-text">${t('Корзина','Кошик')}</span><span class="count ${count?'filled':''}">${count}</span></button></nav>
+  <button class="open-search" data-action="find" aria-label="${t('Поиск','Пошук')}" aria-haspopup="dialog" aria-controls="finder">${icon('search')}<span>${t('Поиск','Пошук')}</span></button>
+  <button class="open-cart" data-action="cart" aria-label="${t('Корзина','Кошик')} ${count}"><span class="bag-icon">${icon('bag')}</span><span class="cart-text">${t('Корзина','Кошик')}</span><span class="count ${count?'filled':''}">${count}</span></button></nav>
   <button id="menu-toggle" aria-expanded="${isOpen}" aria-controls="menu" aria-label="${isOpen?t('Закрыть меню','Закрити меню'):'Меню'}" data-action="menu"><span><b>Меню</b><b>${t('Закрыть','Закрити')}</b></span><i></i></button>`;
   byId('menu').innerHTML=`<div class="menu-sections">${['sofas','a','o','b','k','g'].map(c=>catLink(c)).join('')}</div>
-    <div class="menu-items">${[27369,27509,27466,27019].map(id=>{
-      const p=product(id);
-      return `<button data-product="${id}" class="mini"><span><img loading="lazy" src="${picture(p.media[0])}" alt=""></span>${p.title[lang]}<small>${price(p)}</small></button>`
+    <div class="menu-items">${[27369,27509,27466,27472].map(product).filter(Boolean).map(p=>{
+      return `<button data-product="${p.id}" class="mini"><span>${photo(p.media[0])}</span>${p.title[lang]}<small>${price(p)}</small></button>`
     }).join('')}</div>${columns()}`;
 }
 function introduction(){
@@ -80,7 +100,7 @@ function introduction(){
     ${colorName()}${swatches()}
     <button class="link" data-go="interior">${t('Посмотреть в интерьере','Побачити в інтер’єрі')} ${icon('arr')}</button>`;
   byId('company').innerHTML=`<h2>${t('Выбираем мебель<br>в Италии и Германии','Вибираємо меблі<br>в Італії та Німеччині')}</h2>
-    <p>${t('EUROPE DIVAN привозит мебель с европейских распродаж. На складе в Умани можно рассмотреть обивку и проверить механизмы.','EUROPE DIVAN привозить меблі з європейських розпродажів. На складі в Умані можна роздивитися оббивку й перевірити механізми.')}</p>${facts}`;
+    <p>${t('«Евро Мебель» привозит мебель с европейских распродаж. На складе в Умани можно рассмотреть обивку и проверить механизмы.','«Евро Мебель» привозить меблі з європейських розпродажів. На складі в Умані можна роздивитися оббивку й перевірити механізми.')}</p>${facts}`;
   const inside=`<div class="room"><img loading="lazy" src="assets/intro/room-${state.color}.jpg" alt="${t('Кресло в интерьере','Крісло в інтер’єрі')}"></div>
     <div class="inside"><div class="card-row">${t('Кресло в интерьере','Крісло в інтер’єрі')}${indexColor()}</div>${colorName()}${swatches()}<button class="btn" data-category="o">${t('Офисные кресла','Офісні крісла')}${icon('arr')}</button></div>`;
   byId('interior').innerHTML=inside;
@@ -95,7 +115,7 @@ function setColor(n){
 function footer(){
   byId('contacts').innerHTML=`<div class="contact-head"><h2>${t('Связаться с нами','Зв’язатися з нами')}</h2>
   ${contactLinks()}</div>
-  ${columns()}<div class="end"><a data-go="top" href="#top"><img src="assets/logo.svg" alt="Вельмонт"></a><span>© 2026</span><button class="link" data-go="top">${t('Наверх','Нагору')} ${icon('up')}</button></div>`;
+  ${columns()}<div class="end">${logo}<span>© 2026</span><button class="link" data-go="top">${t('Наверх','Нагору')} ${icon('up')}</button></div>`;
 }
 function toggleMenu(open){
   document.body.classList.toggle('menu-on',open);
@@ -109,6 +129,7 @@ function toggleMenu(open){
 }
 function go(where,instant=false){
   if(modal.open)modal.close();
+  if(finder.open)finder.close();
   toggleMenu(false);
   let top;
   if(where==='top')top=0;
@@ -122,8 +143,8 @@ function go(where,instant=false){
 }
 function pages(){
   document.documentElement.lang=lang?'uk':'ru';
-  document.querySelector('meta[name=description]').content=t('Мебель из Европы с доставкой по Украине. Диваны, кресла, кровати и комплекты. Фотографии, размеры и цены EUROPE DIVAN.','Меблі з Європи з доставкою по Україні. Дивани, крісла, ліжка й комплекти. Фотографії, розміри та ціни EUROPE DIVAN.');
-  document.title='Вельмонт — '+t('Мебель из Европы для дома и офиса','Меблі з Європи для дому й офісу');
+  document.querySelector('meta[name=description]').content=t('Мебель из Европы с доставкой по Украине. Диваны, кресла, кровати и комплекты. Фотографии, размеры и цены в каталоге «Евро Мебель».','Меблі з Європи з доставкою по Україні. Дивани, крісла, ліжка й комплекти. Фотографії, розміри та ціни в каталозі «Евро Мебель».');
+  document.title=brand+' — '+t('Мебель из Европы для дома и офиса','Меблі з Європи для дому й офісу');
   header();introduction();catalog();journal();footer();
 }
 
@@ -136,7 +157,7 @@ function catalog(){
   byId('catalog').innerHTML=`<div class="section-head">
     <h2>Каталог<sup id="results"></sup></h2>
     <div class="tools">
-      <label class="search">${icon('search')}<input type="search" id="search" autocomplete="off" value="${safe(state.search)}" placeholder="${placeholder}" aria-label="${placeholder}"></label>
+      <div class="search"><label for="search">${icon('search')}</label><input type="search" id="search" autocomplete="off" value="${safe(state.search)}" placeholder="${placeholder}" aria-label="${placeholder}" enterkeyhint="search"><button class="query-clear" data-action="clear-query" aria-label="${t('Очистить поиск','Очистити пошук')}">${icon('close')}</button></div>
       <label class="select-wrap">${icon('sort')}<select aria-label="${t('Сортировка','Сортування')}" id="sort">
       ${option('recent',t('Сначала новые','Спочатку нові'),state.sort)}
       ${option('low',t('Сначала дешевле','Спочатку дешевші'),state.sort)}
@@ -149,15 +170,137 @@ function catalog(){
     <div id="more"></div>`;
   list();
 }
-const normalize=s=>s.toLocaleLowerCase().replace(/[хx×*]/g,'x').replace(/ё/g,'е').replace(/[^a-zа-яіїєґ0-9]/gi,'');
+// Обе языковые версии участвуют в поиске независимо от языка интерфейса.
+const tokens=value=>String(value).toLowerCase()
+  .replace(/ё/g,'е').replace(/[’'ʼ]/g,'')
+  .replace(/(\d)\s*(?:x|х|×|\*|на)\s*(?=\d)/g,'$1x')
+  .match(/[0-9]+(?:x[0-9]+)+|[0-9]+|[a-zа-яієїґ]+/g)||[];
+function stem(word){
+  if(word.startsWith('шкірян')||word.startsWith('кожан'))return 'кож';
+  if(word.startsWith('ліжк'))return 'кроват';
+  if(word.startsWith('крісл'))return 'кресл';
+  if(word==='стул'||word==='стілець')return 'кресл';
+  if(word.startsWith('муффо'))return 'muffo';
+  if(/^ка(л|ль)вера/.test(word))return 'calvera';
+  if(word==='макси'||word==='максі')return 'maxi';
+  if(/^кл[ао]уво/.test(word))return 'clouvou';
+  return word.length<5?word:word.replace(/(ого|ыми|ими|ому|ий|ый|ой|ая|яя|ое|ые|ие|ої|их|ых|ую|ом|ів|[аоиіыь])$/,'');
+}
+const terms=value=>tokens(value).map(stem);
+function searchRecord(p){
+  const name=terms(p.title.join(' '));
+  const category=terms(dictionary[p.cat].join(' '));
+  const details=terms([p.size,p.bed,...p.description].join(' '));
+  const sizes=[...name,...details].filter(k=>/^\d+x/.test(k));
+  const dimensions=sizes.flatMap(k=>k.split('x'));
+  const codes=p.sources.map(String);
+  const keys=[...new Set([...name,...category,...details,...dimensions,...p.prices.map(String)])];
+  return {p,codes,name,category,keys,sizes};
+}
+const records=products.map(searchRecord);
+function queryWords(value){
+  return terms(value.replace(/^(\d{1,2})\s+(\d{3})$/,'$1$2')).filter(k=>!['см','cm','арт','артикул','на','в','для','с','з','та','и'].includes(k));
+}
+function score(record,word){
+  const {codes,name,category,keys,sizes}=record;
+  if(codes.includes(word))return 25;
+  if(/^\d+x/.test(word))return sizes.some(s=>('x'+s+'x').includes('x'+word+'x'))?16:0;
+  if(/^\d/.test(word))return keys.includes(word)?8:codes.some(k=>word.length>=3&&k.startsWith(word))?3:0;
+  if(name.some(k=>k.startsWith(word)))return 10;
+  if(category.some(k=>k.startsWith(word)))return 7;
+  // Упоминание кровати в описании раскладного дивана не меняет тип товара.
+  if(['кроват','кресл','диван'].includes(word))return 0;
+  if(keys.some(k=>k.startsWith(word)))return 4;
+  return word.length>2&&keys.some(k=>k.includes(word))?2:0;
+}
+function lookup(query,accept=()=>true){
+  const words=queryWords(query);
+  if(!words.length)return query.trim()?[]:products.filter(accept);
+  const hits=[];
+  for(const row of records){
+    if(!accept(row.p))continue;
+    const points=words.map(word=>score(row,word));
+    if(points.every(Boolean))hits.push({p:row.p,score:points.reduce((a,b)=>a+b,0)});
+  }
+  return hits.sort((a,b)=>b.score-a.score).map(row=>row.p);
+}
+function openFinder(){
+  toggleMenu(false);
+  const heading=t('Поиск по каталогу','Пошук у каталозі');
+  const hint=t('Название, цвет, размер или артикул','Назва, колір, розмір чи артикул');
+  const examples=[t('Угловой диван','Кутовий диван'),t('Кровать 160×200','Ліжко 160×200'),t('Кожаное кресло','Шкіряне крісло'),'MUFFO'];
+  finder.innerHTML=`${closeButton()}<h2 id="finder-title">${heading}</h2>
+    <form role="search">
+      <div class="find-line">
+        <label for="find-input">${icon('search')}</label>
+        <input id="find-input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false"
+          aria-controls="suggestions" aria-label="${hint}" placeholder="${hint}" enterkeyhint="search"
+          autocomplete="off" value="${safe(state.search)}" autofocus>
+        <button type="button" class="query-clear" data-action="clear-find" aria-label="${t('Очистить поиск','Очистити пошук')}">${icon('close')}</button>
+      </div>
+      <div class="examples">${examples.map(q=>`<button type="button" data-example="${q}">${q}</button>`).join('')}</div>
+      <p class="find-count" aria-live="polite" aria-atomic="true"></p>
+      <div id="suggestions" role="listbox" aria-label="${heading}"></div>
+      <button type="submit" class="btn"></button>
+    </form>`;
+  updateFinder();
+  finder.showModal();
+  finder.scrollTop=0;
+  byId('find-input').focus({preventScroll:true});
+  byId('find-input').select();
+}
+function updateFinder(){
+  const input=byId('find-input'),box=byId('suggestions');
+  const value=input.value.trim(),items=lookup(value),count=items.length;
+  const message=count?t('Найдено товаров','Знайдено товарів')+' · '+count:
+    t('Ничего не найдено. Попробуйте другое название или размер.','Нічого не знайдено. Спробуйте іншу назву або розмір.');
+  finder.querySelector('.find-count').textContent=value?message:t('Новинки','Новинки');
+  finder.querySelector('.query-clear').hidden=!input.value;
+  finder.querySelector('.examples').hidden=!!value&&!!count;
+  box.innerHTML=items.slice(0,value?5:3).map(p=>{
+    const size=p.bed||p.size;
+    return `<button id="match-${p.id}" role="option" aria-selected="false" type="button" tabindex="-1" data-product="${p.id}">
+      <span class="sample">${photo(p.media[0])}</span>
+      <span class="match-name">${safe(p.title[lang])}<small>${article(p)}${size?' · '+safe(size)+' см':''}</small></span>
+      <span class="match-price">${price(p)}</span>
+    </button>`;
+  }).join('');
+  box.scrollTop=0;
+  input.setAttribute('aria-expanded',String(!!count));
+  input.removeAttribute('aria-activedescendant');
+  const submit=finder.querySelector('[type="submit"]');
+  submit.hidden=!count;
+  submit.innerHTML=(value?t('Все результаты','Усі результати')+' · '+count:t('Весь каталог','Увесь каталог'))+icon('arr');
+}
+finder.addEventListener('keydown',event=>{
+  if(event.isComposing||event.target.id!=='find-input'||!['ArrowUp','ArrowDown'].includes(event.key))return;
+  const box=byId('suggestions'),items=[...box.children];
+  if(!items.length)return;
+  event.preventDefault();
+  const active=items.findIndex(b=>b.getAttribute('aria-selected')==='true');
+  const next=event.key==='ArrowDown'?(active+1)%items.length:active<=0?items.length-1:active-1;
+  items.forEach((el,n)=>el.setAttribute('aria-selected',String(next===n)));
+  event.target.setAttribute('aria-activedescendant',items[next].id);
+  items[next].scrollIntoView({block:'nearest'});
+});
+finder.addEventListener('submit',event=>{
+  event.preventDefault();
+  const input=byId('find-input'),chosen=input.getAttribute('aria-activedescendant');
+  if(chosen){viewProduct(byId(chosen).dataset.product);return}
+  if(!byId('suggestions').childElementCount)return;
+  state.search=input.value.trim();
+  state.sort='recent';
+  byId('search').value=state.search;
+  byId('sort').value=state.sort;
+  finder.close();
+  setCategory('all');
+  go('catalog');
+});
+
 function matches(){
-  const words=state.search.trim().split(/\s+/).map(normalize);
-  const result=products.filter(p=>{
-    if(state.category==='sofas'){
-      if(!'cdu'.includes(p.cat) || (state.form!=='sofas'&&state.form!==p.cat))return false;
-    }else if(state.category!=='all'&&p.cat!==state.category)return false;
-    const info=normalize([...p.title,...p.description,...dictionary[p.cat],p.size,p.bed,...p.prices,...p.sources].join(' '));
-    return words.every(term=>info.includes(term));
+  const result=lookup(state.search,p=>{
+    if(state.category==='sofas')return 'cdu'.includes(p.cat)&&(state.form==='sofas'||state.form===p.cat);
+    return state.category==='all'||state.category===p.cat;
   });
   if(state.sort!=='recent'){
     // UAH and EUR appear in separate groups, without a guessed exchange rate.
@@ -174,7 +317,7 @@ function productCard(p){
   const size=sz?' · '+sz.split(' / ')[0].replaceAll('×',' × ')+' см':'';
   return `<article class="tile">
     <button class="cover" data-product="${p.id}" aria-label="${safe(p.title[lang])}">
-      <img loading="lazy" decoding="async" src="${picture(img)}" alt="${safe(p.title[lang])}">
+      ${photo(img,p.title[lang])}
       ${status?`<span class="status">${status}</span>`:''}
     </button>
     <div class="tile-data">
@@ -194,6 +337,7 @@ function moreBlock(total,limit,action){
     <span>${seen} ${t('из','з')} ${total}</span></div>`;
 }
 function list(append=false){
+  byId('catalog').querySelector('.query-clear').hidden=!state.search;
   const result=matches();
   const grid=byId('products'),start=append?grid.children.length:0;
   byId('results').textContent=result.length;
@@ -222,8 +366,7 @@ function journal(){
     <label class="select-wrap"><select aria-label="${t('Месяц','Місяць')}" id="month">
       ${['all','12','11','10','09'].map((code,i)=>option(code,[t('Все месяцы','Усі місяці'),t('Декабрь','Грудень'),t('Ноябрь','Листопад'),t('Октябрь','Жовтень'),t('Сентябрь','Вересень')][i],state.month)).join('')}
     </select>${icon('down')}</label>
-    </div><div class="tagbar">${['all','offers','reviews'].map(k=>`<button data-posts="${k}">${label(k)}</button>`).join('')}
-    <a class="link" href="${tg()}"${ext}>EUROPE DIVAN ${icon('out')}</a></div>
+    </div><div class="tagbar">${['all','offers','reviews'].map(k=>`<button data-posts="${k}">${label(k)}</button>`).join('')}</div>
     <div class="grid posts" id="posts"></div><div id="postmore"></div>`;
   showPosts();
 }
@@ -236,7 +379,7 @@ function showPosts(append=false){
   if(!append)container.replaceChildren();
   container.insertAdjacentHTML('beforeend',items.slice(start,state.postLimit).map(m=>{
     const key=m.media[0];
-    const visual=key?`<img loading="lazy" src="${picture(key)}" alt="">`:`<span class="quote" lang="uk">${safe(m.text.split('\n')[0])}</span>`;
+    const visual=key?photo(key):`<span class="quote" lang="uk">${safe(m.text.split('\n')[0])}</span>`;
     return `<button class="post-card" data-post="${m.id}" data-first="${key||''}">
       <span class="cover">${visual}</span>
       <time datetime="${m.date}">${formatDate(m.date)}</time>
@@ -263,7 +406,7 @@ function dialog(type,html){
   modal.querySelector('.dismiss').focus({preventScroll:true});
 }
 function stageMedia(key,alt,expanded){
-  const img=`<img src="${picture(key)}" alt="${safe(alt)}">`;
+  const img=photo(key,alt,false);
   return expanded?img:`<button class="zoom" data-action="expand" aria-label="${t('Увеличить фото','Збільшити фото')}">${img}<span class="circle">${icon('expand')}</span></button>`;
 }
 const galleryFrame=()=>`<div class="gallery"><div class="slide"></div><div class="thumbs"></div></div>`;
@@ -278,7 +421,7 @@ function showMedia(){
   const strip=root.querySelector('.thumbs');
   if(!strip||media.length<=1)return;
   if(!strip.children.length){
-    strip.innerHTML=media.map((k,i)=>`<button data-slide="${i}" aria-label="Фото ${i+1}"><img src="${picture(k)}" alt="" loading="lazy"></button>`).join('');
+    strip.innerHTML=media.map((k,i)=>`<button data-slide="${i}" aria-label="Фото ${i+1}">${photo(k)}</button>`).join('');
   }
   [...strip.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===at));
   const active=strip.children[at];
@@ -325,7 +468,7 @@ function viewProduct(id){
     ${p.sources.map(n=>`<button class="post-row" data-post="${n}">${formatDate(post(n).date)} ${icon('out')}</button>`).join('')}</details>`:'';
   dialog('detail',`${galleryFrame()}
     <div class="info">
-      <div class="kind">${label(p.cat)}</div>
+      <div class="kind">${label(p.cat)} · ${article(p)}</div>
       <h2 id="modal-title">${safe(p.title[lang])}</h2>
       <p class="cost" id="variant-price">${amount(p.prices[0],p.currency)}</p>
       <p class="description">${safe(p.description[lang])}</p>
@@ -335,7 +478,6 @@ function viewProduct(id){
       ${pick}${order}
       <p class="fine">${safe(note)}</p>
       ${contactLinks()}
-      <a href="${tg(p.id)}"${ext} class="link source">${t('Исходное объявление','Оригінал оголошення')} ${icon('out')}</a>
       ${original(m)}${related}
     </div>`);
   showMedia();
@@ -346,17 +488,17 @@ function viewPost(id,key){
   const name=postLabel(m);
   state.modal={kind:'post',at:Math.max(0,m.media.indexOf(key)),media:m.media,name};
   dialog(m.media.length?'detail':'small-modal',`${m.media.length?galleryFrame():''}
-    <div class="info"><div class="kind">EUROPE DIVAN · ${formatDate(m.date)}</div>
+    <div class="info"><div class="kind">${brand} · ${formatDate(m.date)}</div>
       <h2 id="modal-title">${safe(name)}</h2>
       ${m.product?`<button class="btn" data-product="${m.product}">${t('К карточке товара','До картки товару')}${icon('arr')}</button>`:''}
       ${contactLinks()}
-      <a href="${tg(m.id)}" class="source link"${ext}>${t('Исходная публикация','Оригінал публікації')} ${icon('out')}</a>
       ${m.text?`<p class="kind original-title">${t('Текст на украинском','Текст публікації')}</p><p class="source-text" lang="uk">${safe(m.text)}</p>`:''}
     </div>`);
   showMedia();
 }
+const article=p=>'Арт. '+p.id;
 function requestLink(p){
-  const message=t('Здравствуйте! Уточните, пожалуйста, цену и наличие','Вітаю! Уточніть, будь ласка, ціну й наявність')+' — '+p.title[lang]+'\n'+tg(p.id);
+  const message=t('Здравствуйте! Уточните, пожалуйста, цену и наличие','Вітаю! Уточніть, будь ласка, ціну й наявність')+' — '+p.title[lang]+' · '+article(p);
   return seller+'?text='+encodeURIComponent(message);
 }
 function rows(){
@@ -372,7 +514,7 @@ function total(){
 }
 function orderText(){
   return [t('Здравствуйте! Подскажите, пожалуйста, наличие и стоимость доставки.','Вітаю! Підкажіть, будь ласка, наявність і вартість доставки.'),
-    ...rows().map(({p,qty,choice,sum})=>`${p.title[lang]}${choice?' · '+choice:''} × ${qty} — ${amount(sum,p.currency)}\n${tg(p.id)}`),
+    ...rows().map(({p,qty,choice,sum})=>`${p.title[lang]}${choice?' · '+choice:''} × ${qty} — ${amount(sum,p.currency)} · ${article(p)}`),
     t('Итого без доставки','Разом без доставки')+' — '+total()].join('\n\n');
 }
 function addToCart(id,variant=0){
@@ -399,7 +541,7 @@ function cart(){
   }
   const order=orderText(),link=order.length<=1600?seller+'?text='+encodeURIComponent(order):seller;
   dialog('drawer',`${title}<div class="lines">${rows().map(({p,qty,choice,sum,variant},index)=>`<div class="cart-row">
-    <button data-product="${p.id}"><img src="${picture(p.media[0])}" alt="${safe(p.title[lang])}"></button>
+    <button data-product="${p.id}">${photo(p.media[0],p.title[lang])}</button>
     <div class="line-data"><button data-product="${p.id}">${p.title[lang]}</button>
       <small>${choice||label(p.cat)}</small><div class="qty">
         <button data-qty="-1" data-line="${index}" aria-label="${t('Уменьшить','Зменшити')}" ${qty===1?'disabled':''}>${icon('minus')}</button>${qty}
@@ -431,7 +573,7 @@ function delivery(){
   state.modal={kind:'delivery'};
   dialog('small-modal',`<div class="info">
     <h2 id="modal-title">${t('Доставка и оплата','Доставка й оплата')}</h2>
-    <p>${t('Мебель можно посмотреть на складе EUROPE DIVAN в Умани по предварительной договорённости.','Меблі можна оглянути на складі EUROPE DIVAN в Умані за попередньою домовленістю.')}</p>
+    <p>${t('Мебель можно посмотреть на складе «Евро Мебель» в Умани по предварительной договорённости.','Меблі можна оглянути на складі «Евро Мебель» в Умані за попередньою домовленістю.')}</p>
     <p>${t('Доставляем по Украине. Стоимость и срок зависят от города и от того, где сейчас находится мебель. Для расчёта отправьте продавцу список товаров и город.','Доставляємо Україною. Вартість і термін залежать від міста й від того, де зараз меблі. Для розрахунку надішліть продавцеві список товарів і місто.')}</p>
     <p>${t('Оплата после осмотра при получении. Для отдельных моделей под заказ продавец может запросить предоплату. Наличие и условия уточняйте перед заказом.','Оплата після огляду при отриманні. Для окремих моделей під замовлення продавець може попросити передоплату. Наявність і умови уточнюйте перед замовленням.')}</p>
     <a class="btn" href="${seller}"${ext}>${t('Написать в Telegram','Написати в Telegram')} ${icon('out')}</a>
@@ -464,6 +606,7 @@ document.addEventListener('click',event=>{
   if(d.form){state.form=d.form;state.limit=12;list();return}
   if(d.posts){filterPosts(d.posts);return}
   if(d.jumpPosts){filterPosts(d.jumpPosts,true);return}
+  if(d.example){byId('find-input').value=d.example;updateFinder();byId('find-input').focus();return}
   if(d.product){viewProduct(d.product);return}
   if(d.post){viewPost(d.post,d.first);return}
   if(d.buy){addToCart(d.buy);return}
@@ -488,7 +631,10 @@ document.addEventListener('click',event=>{
   switch(d.action){
     case 'menu':toggleMenu(!document.body.classList.contains('menu-on'));break;
     case 'closemenu':toggleMenu(false);break;
-    case 'close':(viewer.open?viewer:modal).close();break;
+    case 'close':el.closest('dialog').close();break;
+    case 'find':openFinder();break;
+    case 'clear-find':byId('find-input').value='';updateFinder();byId('find-input').focus();break;
+    case 'clear-query':state.search='';byId('search').value='';state.limit=12;list();byId('search').focus();break;
     case 'cart':cart();break;
     case 'expand':enlarge();break;
     case 'add':addToCart(state.modal.p.id,state.modal.variant);break;
@@ -502,6 +648,7 @@ document.addEventListener('click',event=>{
 });
 document.querySelector('.veil').addEventListener('click',()=>toggleMenu(false));
 document.addEventListener('input',e=>{
+  if(e.target.id==='find-input')updateFinder();
   if(e.target.id==='search'){
     state.search=e.target.value;state.limit=12;list();
   }
@@ -511,6 +658,10 @@ document.addEventListener('change',e=>{
   if(e.target.id==='month'){state.month=e.target.value;state.postLimit=8;showPosts()}
 });
 document.addEventListener('keydown',e=>{
+  if(e.target.id==='search'&&e.key==='Enter'){e.preventDefault();e.target.blur();go('catalog');return}
+  if(e.key==='/'&&!modal.open&&!finder.open&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.matches('input,select,textarea')){
+    e.preventDefault();openFinder();return;
+  }
   if(e.key==='Escape'&&document.body.classList.contains('menu-on')){
     toggleMenu(false);byId('menu-toggle').focus({preventScroll:true});return;
   }
@@ -519,7 +670,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();slide(state.modal.at+(e.key==='ArrowRight'?1:-1));
   }
 });
-for(const surface of [modal,viewer]){
+for(const surface of [modal,viewer,finder]){
   let start=null;
   surface.addEventListener('click',ev=>{
     if(ev.target!==surface)return;
