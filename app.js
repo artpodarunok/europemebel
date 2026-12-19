@@ -453,7 +453,7 @@ function original(m){
 function viewProduct(id){
   const p=product(id);
   if(!p)return;
-  const m=post(p.id);
+  const m=post(p.sources[0]??p.id);
   state.modal={kind:'product',p,variant:0,at:0,media:p.media,name:p.title[lang]};
   const messages={
     '!':t('За этот товар внесли задаток. Уточните у продавца, освободился ли он.','За цей товар внесли завдаток. Уточніть у продавця, чи звільнився він.'),
